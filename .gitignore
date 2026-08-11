@@ -216,3 +216,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Rules for Cosmic Orbit Sim
+#   ignore the local NASA api cache
+nasa_cache.json
+
