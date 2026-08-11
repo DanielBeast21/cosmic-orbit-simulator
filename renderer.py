@@ -114,6 +114,7 @@ class Renderer:
                         py = int(fy * self.zoom_scale + self.camera_offset_y)
                         pixel_prediction.append((px, py))
                     if len(pixel_prediction) > 1:
+
                         pygame.draw.lines(self.screen, (255, 255, 0), False, pixel_prediction, 1)
 
         for body in universe:

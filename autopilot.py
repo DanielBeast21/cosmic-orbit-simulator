@@ -53,7 +53,7 @@ NUM_BURNS = 3
 GENOME_COLS = 4 # params: time_offset, angle, magnitude, duration
 
 MIN_BURN_DURATION = BASE_TIMESTEP
-EVAL_DT = BASE_TIMESTEP
+EVAL_DT = BASE_TIMESTEP * 8
 
 # Fitness weights
 ECCENTRICITY_WEIGHT = 10.0
@@ -247,7 +247,7 @@ def evaluate_population(genomes, pos0, vel0, masses, ship_idx, target_idx, ship_
     energy_shaping = -ENERGY_SHAPING_WEIGHT * np.log1p(np.maximum(specific_energy, 0.0))
     fitness = np.where(bound, fitness + BOUND_ORBIT_BONUS, fitness + energy_shaping)
 
-# Orbit capture scoring
+    # Orbit capture scoring
     bound = specific_energy < 0.0
     energy_shaping = -ENERGY_SHAPING_WEIGHT * np.log1p(np.maximum(specific_energy, 0.0))
     fitness = np.where(bound, fitness + BOUND_ORBIT_BONUS, fitness + energy_shaping)

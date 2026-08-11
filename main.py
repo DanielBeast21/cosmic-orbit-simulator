@@ -9,6 +9,7 @@ from nasa_api import get_nasa_telemetry, BODIES_TO_FETCH
 from physics import BASE_TIMESTEP, CelestialBody, calculate_predicted_orbit, step_universe, find_collisions
 from renderer import Renderer
 from autopilot import evolve_autopilot
+from inputs import InputManager
 
 def build_universe():
     """Grab live NASA vectors for each body; default to hardcoded data on api connection failure."""
@@ -54,8 +55,7 @@ def main():
     clock = pygame.time.Clock()
 
     sim_speed = 1.0
-    is_dragging = False
-    last_mouse_pos = (0, 0)
+    input_manager = InputManager()
 
     universe, sim_epoch = build_universe()
     elapsed_sim_seconds = 0.0
@@ -73,82 +73,42 @@ def main():
         clock.tick(60)  # 60 fps
 
         # ----- inputs -----
-        # this line listens to the OS event queue.
-        # every keypress or mouse move or etc. is an event object
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-            elif event.type == pygame.VIDEORESIZE:
-                camera.handle_resize(event.w, event.h)
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:   # left click drag map
-                    is_dragging = True
-                    last_mouse_pos = event.pos
-                elif event.button == 4: # scroll up, zoom in
-                    camera.zoom_scale *= 1.25
-                elif event.button == 5: # scroll down, zoom out
-                    camera.zoom_scale /= 1.25
-            elif event.type == pygame.MOUSEBUTTONUP:
-                if event.button == 1:
-                    is_dragging = False
-            elif event.type == pygame.MOUSEMOTION:
-                if is_dragging:
-                    mx, my = event.pos
-                    camera.camera_offset_x += mx - last_mouse_pos[0]
-                    camera.camera_offset_y += my - last_mouse_pos[1]
-                    last_mouse_pos = event.pos
-            elif event.type == pygame.KEYDOWN:
-                # sim speed
-                if event.key == pygame.K_0: sim_speed = 0.1
-                if event.key == pygame.K_1: sim_speed = 1.0
-                if event.key == pygame.K_2: sim_speed = 5.0
-                if event.key == pygame.K_3: sim_speed = 25.0
-                if event.key == pygame.K_4: sim_speed = 100.0
+        frame_input = input_manager.parse_inputs(pygame.event.get(), camera)
 
-                # camera targeting
-                elif event.key == pygame.K_f:
-                    camera.camera_target = next((b for b in universe if b.name == "Sat. A"), None)
-                    print("Camera focus lock: tracking spacecraft")
-                elif event.key == pygame.K_e:
-                    camera.camera_target = next((b for b in universe if b.name == "Earth"), None)
-                    print("Camera focus lock: tracking Earth")
-                elif event.key == pygame.K_j:
-                    camera.camera_target = next((b for b in universe if b.name == "Sun"), None)
-                    print("Camera focus lock: tracking Sun")
-                elif event.key == pygame.K_h:
-                    camera.hud_mode = not camera.hud_mode
-                elif event.key == pygame.K_ESCAPE:
-                    camera.camera_target = None
-                elif event.key == pygame.K_m:
-                    camera.camera_target = next((b for b in universe if b.name == "Mars"), None)
-                    print("Camera focus lock: tracking Mars")
+        if frame_input.quit:
+            running = False
 
-                # Jarvis Initiative
-                elif event.key == pygame.K_a:
-                    target_body = camera.camera_target if camera.camera_target and camera.camera_target.name != "Sat. A" else next((b for b in universe if b.name == "Mars"), None)
-                    if target_body:
-                        autopilot_target_name = target_body.name
-                        print(f"Calculating genetic burn plan for target: {autopilot_target_name}...")
-                        ap_status = f"CALCULATING ({autopilot_target_name})"
-                        camera.render_frame(universe, [], next((b for b in universe if b.name == "Sat. A"), None), sim_speed, 10, sim_epoch + datetime.timedelta(seconds=elapsed_sim_seconds), ap_status)
+        sim_speed = input_manager.sim_speed
+        
+        if frame_input.camera_target_name is not None:
+            camera.camera_target = next((b for b in universe if b.name == frame_input.camera_target_name), None)
+            print(f"Camera focus lock: tracking {frame_input.camera_target_name}")
 
-                        try:
-                            burns, score = evolve_autopilot(universe, autopilot_target_name, pop_size=120, generations=10)
-                            autopilot_burns = burns
-                            autopilot_start_time = elapsed_sim_seconds
-                            autopilot_active = True
-                            print(f"Autopilot solution acquired (Score: {score:.2f}). Executing plan.")
-                        except Exception as err:
-                            print(f"Autopilot failed: {err}")
-                            autopilot_active = False
-                            ap_status = "FAILED"
-                
-                elif event.key == pygame.K_c:
+        # Jarvis Initiative
+        if frame_input.autopilot_trigger:
+            target_body = camera.camera_target if camera.camera_target and camera.camera_target.name != "Sat. A" else next((b for b in universe if b.name == "Mars"), None)
+            if target_body:
+                autopilot_target_name = target_body.name
+                print(f"Calculating genetic burn plan for target: {autopilot_target_name}...")
+                ap_status = f"CALCULATING ({autopilot_target_name})"
+                camera.render_frame(universe, [], next((b for b in universe if b.name == "Sat. A"), None), sim_speed, 10, sim_epoch + datetime.timedelta(seconds=elapsed_sim_seconds), ap_status)
+
+                try:
+                    burns, score = evolve_autopilot(universe, autopilot_target_name, pop_size=120, generations=10)
+                    autopilot_burns = burns
+                    autopilot_start_time = elapsed_sim_seconds
+                    autopilot_active = True
+                    print(f"Autopilot solution acquired (Score: {score:.2f}). Executing plan.")
+                except Exception as err:
+                    print(f"Autopilot failed: {err}")
                     autopilot_active = False
-                    autopilot_burns = []
-                    ap_status = "CANCELLED"
+                    ap_status = "FAILED"
+        
+        if frame_input.autopilot_cancel:
+            autopilot_active = False
+            autopilot_burns = []
+            ap_status = "CANCELLED"
 
-        keys = pygame.key.get_pressed()
         ship = next((b for b in universe if b.name == "Sat. A"), None)
         total_frame_time = BASE_TIMESTEP * sim_speed
         sub_steps = max(10, int(10 * sim_speed))
@@ -160,8 +120,7 @@ def main():
             thrust_inputs = {}
 
             # 1. manual thrust input mapping
-            tx_manual = (1 if keys[pygame.K_RIGHT] else 0) - (1 if keys[pygame.K_LEFT] else 0)
-            ty_manual = (1 if keys[pygame.K_DOWN] else 0) - (1 if keys[pygame.K_UP] else 0)
+            tx_manual, ty_manual = input_manager.get_manual_thrust()
 
             if tx_manual != 0 or ty_manual != 0:
                 thrust_inputs["Sat. A"] = (float(tx_manual), float(ty_manual))
