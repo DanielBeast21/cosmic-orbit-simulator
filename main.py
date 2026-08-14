@@ -94,7 +94,7 @@ def main():
                 camera.render_frame(universe, [], next((b for b in universe if b.name == "Sat. A"), None), sim_speed, 10, sim_epoch + datetime.timedelta(seconds=elapsed_sim_seconds), ap_status)
 
                 try:
-                    burns, score = evolve_autopilot(universe, autopilot_target_name, pop_size=120, generations=10)
+                    burns, score = evolve_autopilot(universe, autopilot_target_name, pop_size=120, generations=100)
                     autopilot_burns = burns
                     autopilot_start_time = elapsed_sim_seconds
                     autopilot_active = True
