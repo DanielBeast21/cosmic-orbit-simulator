@@ -30,6 +30,7 @@ class FrameInput:
         self.quit = False
         self.resize = None
         self.zoom_multiplier = None
+        self.zoom_mouse_pos = None
         self.drag_delta = None
         self.sim_speed = None
         self.camera_target_name = None
@@ -64,8 +65,10 @@ class InputManager:
                     self._last_mouse_pos = event.pos
                 elif event.button == 4: # scroll up
                     frame.zoom_multiplier = 1.25
+                    frame.zoom_mouse_pos = event.pos
                 elif event.button == 5: # scroll down
                     frame.zoom_multiplier = 1 / 1.25
+                    frame.zoom_mouse_pos = event.pos
                 
             elif event.type == pygame.MOUSEBUTTONUP:
                 if event.button == 1:
@@ -117,6 +120,13 @@ class InputManager:
             camera.hud_mode = not camera.hud_mode
 
         if frame.zoom_multiplier is not None:
+
+            if frame.zoom_mouse_pos is not None and camera.camera_target is None:
+                mx, my = frame.zoom_mouse_pos
+                k = frame.zoom_multiplier
+                camera.camera_offset_x = mx - (mx - camera.camera_offset_x) * k
+                camera.camera_offset_y = my - (my- camera.camera_offset_y) * k
+
             camera.zoom_scale *= frame.zoom_multiplier
 
         return frame
