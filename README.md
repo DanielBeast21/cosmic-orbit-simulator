@@ -28,10 +28,10 @@ autopilot.py<br>
 Clone the repo and run main.py
 
 ## Sim controls
-* Arrow keys:  Spacecraft thrust vectors
-* 0-4:  Sim time warp (0.1x, 1x, 5x, 25x, 50x)
-* E, J, M, F, ESC:  Camera lock (Earth, Sun, Mars, Spacecraft, Free Roam)
-* A:  Autopilot
-* C:  Cancel Autopilot
-* H:  Toggle HUD
-* Scroll/Drag/Zoom:  Camera pan/zoom
+* **Arrow keys:**  Spacecraft thrust vectors
+* **0-4:**  Sim time warp (0.1x, 1x, 5x, 25x, 50x)
+* **E, J, M, F, ESC:**  Camera lock (Earth, Sun, Mars, Spacecraft, Free Roam)
+* **A:**  Autopilot
+* **C:**  Cancel Autopilot
+* **H:**  Toggle HUD
+* **Scroll/Drag/Zoom:**  Camera pan/zoom
